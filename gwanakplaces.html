@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>관악구 방탈출 🗝️</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; padding:0; height:100%; overflow:hidden;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color:#f5ecd3; background:#070a1a; user-select:none; }
+  #bg { position:fixed; inset:0; width:100%; height:100%; z-index:0; }
+  #app { position:relative; z-index:2; height:100%; display:flex; align-items:center; justify-content:center; padding:16px; }
+  #ripple-layer { position:fixed; inset:0; z-index:3; pointer-events:none; }
+  .ripple { position:absolute; border:2px solid rgba(255,210,120,0.9); border-radius:50%;
+    transform:translate(-50%,-50%); animation:rip .6s ease-out forwards; pointer-events:none; }
+  @keyframes rip { from{width:0;height:0;opacity:1;} to{width:140px;height:140px;opacity:0;} }
+  .card {
+    width: min(560px, 100%); max-height: 92vh; overflow-y:auto;
+    background: linear-gradient(160deg, rgba(25,20,50,0.88), rgba(10,15,40,0.92));
+    border:1px solid rgba(255,210,120,0.35); border-radius:24px; padding:24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 40px rgba(255,190,80,0.12);
+    backdrop-filter: blur(8px);
+  }
+  h1 { margin:0 0 4px; font-size:24px; color:#ffd87a; letter-spacing:1px; text-shadow:0 0 12px rgba(255,200,100,0.4); }
+  .sub { font-size:13px; color:#bfb6a0; margin-bottom:18px; }
+  .top-btns { position:fixed; top:14px; right:14px; z-index:5; display:flex; gap:8px; }
+  .icon-btn { background:rgba(20,15,40,0.7); border:1px solid rgba(255,210,120,0.4); color:#ffd87a;
+    width:40px; height:40px; border-radius:50%; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    transition: transform .15s, background .2s; }
+  .icon-btn:active { transform:scale(0.9); background:rgba(255,210,120,0.2); }
+  .dialogue { background:rgba(255,255,255,0.04); border-left:3px solid #ffd87a; border-radius:10px; padding:14px; margin:14px 0; min-height:120px; }
+  .line { margin:8px 0; line-height:1.55; font-size:15px; }
+  .speaker { display:inline-block; font-weight:700; color:#ffd87a; margin-right:6px; }
+  .line b { color:#ffe9a8; font-weight:600; }
+  input[type=text] { width:100%; padding:14px 16px; border-radius:12px; border:1px solid rgba(255,210,120,0.4);
+    background:rgba(0,0,0,0.3); color:#fff; font-size:16px; outline:none; font-family:inherit; }
+  input[type=text]:focus { border-color:#ffd87a; box-shadow:0 0 0 3px rgba(255,210,120,0.2); }
+  .row { display:flex; gap:10px; align-items:center; margin-top:12px; }
+  .primary { flex:1; padding:14px; background:linear-gradient(135deg,#ffd87a,#f5a623); color:#1a1026; border:none;
+    border-radius:12px; font-size:16px; font-weight:700; cursor:pointer; font-family:inherit; transition:transform .1s; }
+  .primary:active { transform:scale(0.97); }
+  .secondary { flex:1; padding:14px; background:rgba(255,255,255,0.1); color:#ece2c5; border:none;
+    border-radius:12px; font-size:16px; font-weight:700; cursor:pointer; font-family:inherit; transition:transform .1s; }
+  .secondary:active { transform:scale(0.97); }
+  .meta { display:flex; justify-content:space-between; align-items:center; font-size:13px; color:#c4b999; margin-bottom:10px; }
+  .progress-bar { height:6px; background:rgba(255,255,255,0.08); border-radius:3px; overflow:hidden; margin-bottom:14px; }
+  .progress-bar > div { height:100%; background:linear-gradient(90deg,#ffd87a,#f5a623); transition:width .4s; }
+  .collected { font-size:12px; color:#8b8269; margin-top:14px; text-align:center; }
+  /* Modal */
+  .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:10; display:none; align-items:center; justify-content:center; padding:16px; animation:fade .2s; }
+  .modal-bg.show { display:flex; }
+  @keyframes fade { from{opacity:0;} to{opacity:1;} }
+  .modal {
+    width: min(400px, 100%); background:linear-gradient(160deg, rgba(35,25,70,0.98), rgba(15,15,40,0.98));
+    border:2px solid rgba(255,210,120,0.5); border-radius:20px; padding:28px 22px; text-align:center;
+    box-shadow:0 20px 60px rgba(0,0,0,0.7), 0 0 40px rgba(255,190,80,0.3); animation:pop .3s cubic-bezier(.4,1.6,.6,1);
+  }
+  @keyframes pop { from{transform:scale(0.5); opacity:0;} to{transform:scale(1); opacity:1;} }
+  .modal .big-icon { font-size:56px; margin-bottom:10px; }
+  .modal h2 { margin:8px 0; font-size:22px; color:#ffd87a; }
+  .modal p { margin:8px 0 18px; line-height:1.55; color:#ece2c5; font-size:15px; }
+  .modal .answer-box { background:rgba(255,210,120,0.15); border:1px solid rgba(255,210,120,0.5); border-radius:12px;
+    padding:14px; margin:14px 0; font-size:20px; font-weight:700; color:#ffe9a8; letter-spacing:1px; }
+  /* Start screen */
+  .start-center { text-align:center; padding:20px 10px; }
+  .start-center h1 { font-size:30px; margin-bottom:8px; }
+  .start-center .lock { font-size:64px; margin:12px 0; animation:float 3s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-8px);} }
+  /* End screen */
+  .end-stats { background:rgba(255,255,255,0.05); border-radius:12px; padding:14px; margin:14px 0; font-size:15px; line-height:1.8; }
+  .trophy { font-size:72px; margin:10px 0; }
+</style>
+</head>
+<body>
+
+<!-- SVG BACKGROUND -->
+<svg id="bg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0a0f2a"/>
+      <stop offset="50%" stop-color="#1a1040"/>
+      <stop offset="100%" stop-color="#3a1a50"/>
+    </linearGradient>
+    <radialGradient id="moon" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff6d8"/>
+      <stop offset="60%" stop-color="#ffe39a"/>
+      <stop offset="100%" stop-color="#ffcb66" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <rect width="1200" height="800" fill="url(#sky)"/>
+  <!-- moon -->
+  <circle cx="950" cy="160" r="55" fill="url(#moon)"/>
+  <circle cx="950" cy="160" r="35" fill="#fff6d8" opacity="0.95"/>
+  <!-- stars (generated by JS) -->
+  <g id="stars"></g>
+  <!-- clouds -->
+  <g opacity="0.25" fill="#d0c8e0">
+    <ellipse cx="-100" cy="140" rx="120" ry="18">
+      <animate attributeName="cx" from="-120" to="1320" dur="80s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="-400" cy="260" rx="160" ry="22">
+      <animate attributeName="cx" from="-200" to="1400" dur="120s" repeatCount="indefinite"/>
+    </ellipse>
+  </g>
+  <!-- back mountain (관악산 느낌) -->
+  <path d="M0,600 L120,480 L220,520 L330,420 L460,460 L560,350 L660,410 L780,320 L890,400 L1020,370 L1120,440 L1200,420 L1200,800 L0,800 Z"
+        fill="#1a1330" opacity="0.9"/>
+  <!-- 암봉(연주대 느낌) -->
+  <path d="M540,360 L570,320 L580,340 L600,300 L620,340 L640,330 L660,380 Z" fill="#0e0820"/>
+  <!-- front mountain -->
+  <path d="M0,680 L100,600 L210,640 L320,560 L430,620 L560,540 L680,600 L800,520 L920,580 L1050,550 L1200,600 L1200,800 L0,800 Z"
+        fill="#0a0618" opacity="0.95"/>
+  <!-- few city lights -->
+  <g fill="#ffe39a" opacity="0.8">
+    <rect x="200" y="700" width="3" height="3"><animate attributeName="opacity" values="0.4;1;0.4" dur="3s" repeatCount="indefinite"/></rect>
+    <rect x="450" y="720" width="3" height="3"><animate attributeName="opacity" values="1;0.3;1" dur="4s" repeatCount="indefinite"/></rect>
+    <rect x="700" y="690" width="3" height="3"><animate attributeName="opacity" values="0.5;1;0.5" dur="2.5s" repeatCount="indefinite"/></rect>
+    <rect x="900" y="710" width="3" height="3"><animate attributeName="opacity" values="1;0.4;1" dur="3.5s" repeatCount="indefinite"/></rect>
+    <rect x="1050" y="700" width="3" height="3"><animate attributeName="opacity" values="0.3;1;0.3" dur="3s" repeatCount="indefinite"/></rect>
+  </g>
+  <!-- fireflies -->
+  <g id="fireflies"></g>
+</svg>
+
+<div id="ripple-layer"></div>
+
+<div class="top-btns">
+  <button class="icon-btn" id="muteBtn" title="음소거">🔊</button>
+  <button class="icon-btn" id="resetBtn" title="첫 화면으로">↺</button>
+</div>
+
+<div id="app"></div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="big-icon" id="mIcon">✨</div>
+    <h2 id="mTitle">정답!</h2>
+    <p id="mMsg"></p>
+    <div class="answer-box" id="mAnswer" style="display:none"></div>
+    <div class="row">
+      <button class="secondary" id="mCancel" style="display:none">취소</button>
+      <button class="primary" id="mOk">확인</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ======== DATA ========
+const PLACES = [{"name": "서울신림동굴참나무", "lines": [["할머니", "얘야, 천 년 전에 <b>강감찬 장군이 지팡이를 땅에 꽂아 두었는데</b> 그게 자라서 이 큰 <b>참나무</b>가 됐다는 전설이 있단다."], ["손자", "지팡이가 나무가 됐다고요? 우와!"], ["할머니", "그래서 <b>신림동</b>에 있는 이 오래된 나무가 아주 유명하지."]]}, {"name": "박종철 거리", "lines": [["형", "여기 <b>대학동 왕약국과 강원약국 사이 100m</b> 길에 특별한 이름이 붙어 있어."], ["동생", "무슨 이름인데?"], ["형", "민주화를 위해 싸우다 세상을 떠난 <b>박종철</b> 형의 이름을 딴 거리야."]]}, {"name": "관악산 호수공원", "lines": [["엄마", "여긴 <b>1997년 3월</b>에 만든 곳인데, <b>호수</b> 옆에 정자랑 <b>분수, 수변무대</b>도 있단다."], ["아이", "수변무대에서 공연도 해요?"], ["엄마", "응, 여름엔 호수를 바라보며 공연을 볼 수 있어."]]}, {"name": "관악중앙도서관", "lines": [["누나", "여기는 <b>열람실, 자료실</b>이 많고 <b>무인 대출기</b>로 책도 빌릴 수 있어."], ["동생", "강의실도 있네! 책 빌리러 자주 오자."]]}, {"name": "안국사", "lines": [["아빠", "여기는 <b>강감찬 장군의 영정</b>을 모셔 둔 곳이란다."], ["아이", "영정이 뭐예요?"], ["아빠", "돌아가신 분의 모습을 그린 그림이야. 여기서 장군님을 기리는 제사를 지내지."]]}, {"name": "관악문화예절원", "lines": [["선생님", "오늘은 여기서 <b>전통 예절 교육</b>을 받을 거예요."], ["학생", "와, <b>전통 혼례식</b>도 여기서 한다고요?"], ["선생님", "맞아, 한복 입고 절하는 법, 차 마시는 법도 배울 거야."]]}, {"name": "낙성대 공원", "lines": [["할아버지", "여긴 <b>1973년</b>에 고려의 <b>강감찬 장군(948~1031)을 기리려고</b> 만든 <b>공원</b>이란다."], ["손자", "산책하기 정말 좋네요!"], ["할아버지", "그래, 장군님 동상도 보고 가자."]]}, {"name": "강감찬 텃밭", "lines": [["엄마", "관악구민이면 누구나 신청해서 <b>작은 밭을 분양</b>받을 수 있대."], ["아이", "우리도 상추랑 토마토 심어요!"], ["엄마", "여긴 <b>무농약, 무화학비료, 무비닐 농법</b>만 써야 한단다."]]}, {"name": "관악소방서", "lines": [["시민(전화)", "<b>119</b>입니다! 건물에서 연기가 나요!"], ["대원", "네, <b>소방차</b> 바로 출동합니다. 침착하게 밖으로 나오세요!"], ["대원", "불을 끄고 위급한 분들을 구조하는 일도 저희가 합니다."]]}, {"name": "관악산 무장애 숲 길", "lines": [["할머니(휠체어)", "어머, 이 숲길은 <b>휠체어로도 갈 수 있구나</b>."], ["손녀", "<b>나무 데크</b>가 쭉 이어져 있어서 <b>어르신, 임산부, 어린이</b>도 편하게 숲을 구경할 수 있대요."]]}, {"name": "관악산생태공원", "lines": [["선생님", "여긴 <b>미성동</b>에 있는 곳이야. <b>생태연못</b>도 있고 <b>나무 암벽 오르기, 나무평균대, 나무집</b>도 있어."], ["아이", "<b>야생화</b>도 관찰할 수 있어요?"], ["선생님", "응, 야생화 관찰 학습장이 따로 있단다."]]}, {"name": "정정공강사상묘역", "lines": [["해설사", "여기는 <b>난향동</b>에 있어요. <b>1997년 12월 31일에 서울특별시 유형문화재 제104호</b>로 지정된 <b>묘역</b>이지요."], ["학생", "아주 오래된 묘역이네요!"]]}, {"name": "서울대학교 규장각", "lines": [["학예사", "여기는 <b>유네스코</b>에 등재된 <b>조선왕조실록</b>, <b>승정원일기</b>, 각종 <b>의궤</b>를 보관하는 곳이에요."], ["학생", "세계적으로도 소중한 조선시대 기록물이네요!"]]}, {"name": "신림종합사회복지관", "lines": [["직원", "여기선 <b>가족, 아동, 청소년, 노인</b>까지 도움이 필요한 분을 돕는 <b>복지</b> 일을 해요."], ["아이", "<b>이동목욕</b> 차도 여기서 운영한다고요?"], ["직원", "맞아요, 몸이 불편한 어르신 댁을 직접 찾아갑니다."]]}, {"name": "관악우체국", "lines": [["직원", "<b>우편물</b>과 <b>택배</b>를 보내시려고요? 창구로 오세요."], ["손님", "<b>우표</b>도 살 수 있고 <b>은행 일</b>도 여기서 볼 수 있어서 편리하네요."]]}, {"name": "신림체육센터", "lines": [["강사", "여기는 <b>미성동</b>에 있는 체육센터예요. 수영 배우러 오셨죠?"], ["구민", "네, 관악구민을 위한 <b>생활체육·문화강좌 프로그램</b>이 많아서 좋아요."], ["강사", "'신림' 이름이 붙어 있어서 기억하기 쉬워요."]]}, {"name": "호림박물관", "lines": [["아빠", "여기 대단하다. <b>국보가 8점, 보물이 54점</b>이나 있대!"], ["아이", "우와, 숫자까지 딱 정해져 있어요?"], ["아빠", "응, 특히 <b>도자실</b>에 있는 파란 도자기가 유명하단다."]]}, {"name": "관악경찰서", "lines": [["기자", "관악구 전체 치안을 담당하시는군요."], ["서장", "네, 저희는 <b>6개 지구대와 3개 파출소</b>를 두고 구민을 지키고 있습니다."]]}, {"name": "관악구민종합체육센터", "lines": [["엄마", "여기는 <b>낙성대동</b>에 있는 <b>종합</b>체육센터야."], ["아이", "<b>생활체육</b>이랑 <b>문화강좌</b>도 배울 수 있어요?"], ["엄마", "응, 관악구민이면 누구나 이용할 수 있단다."]]}, {"name": "낙성대(강감찬)역", "lines": [["안내방송", "이번 역은 <b>낙성대, 강감찬역</b>입니다."], ["아이", "엄마, 이 <b>지하철역 벽</b>에 강감찬 장군 <b>벽화</b>가 그려져 있어요!"], ["엄마", "맞아, 장군님이 태어난 낙성대에서 따온 역 이름이야."]]}, {"name": "관음사", "lines": [["스님", "이 <b>절</b>은 신라 말기 고승 <b>도선국사</b>가 <b>895년(진성여왕 9년)</b>에 세운 곳이에요."], ["관광객", "관악산 자락에 있는 아주 오래된 절이군요."]]}, {"name": "강감찬생가터", "lines": [["해설사", "여기가 바로 고려의 명장 <b>강감찬 장군이 태어난 자리</b>예요."], ["학생", "<b>1974년 8월 21일에 서울시 기념물 제3호</b>로 지정됐대요."], ["해설사", "그래서 '태어난 집터'라는 뜻으로 '생가터'라고 부른답니다."]]}, {"name": "청룡산 숲 체험장", "lines": [["선생님", "얘들아, 오늘은 <b>청룡산</b>의 숲속 놀이 장소에서 <b>자연 체험</b>을 할 거예요."], ["아이", "<b>숲 교육</b>으로 몸과 마음이 건강해진대요!"]]}, {"name": "관악구 의회", "lines": [["구의원", "오늘은 <b>새 조례</b>를 만드는 회의가 있어요."], ["시민", "여기는 <b>주민들이 뽑은 구 의원</b>들이 모이는 <b>의결 기관</b>이네요."], ["구의원", "네, 관악구를 위한 법을 만들고 고치는 곳이랍니다."]]}, {"name": "관악구청", "lines": [["아빠", "주민등록등본 떼러 왔어요."], ["직원", "네, <b>민원</b> 창구 이쪽입니다."], ["아빠", "여긴 <b>1973년 7월 1일</b>부터 관악구의 <b>행정</b> 일을 시작한 곳이지."]]}, {"name": "도림천", "lines": [["친구1", "이 <b>하천</b>은 어디서 시작되는 거야?"], ["친구2", "<b>관악산</b>에서 시작해서 도림동의 <b>안양천</b>까지 흐른대."], ["친구1", "그래서 이름이 '도림'에서 온 거구나!"]]}, {"name": "서울대학교박물관", "lines": [["언니", "우리나라에서 제일 유명한 <b>이 대학교 캠퍼스 안</b>에 박물관이 있어."], ["동생", "관악산 아래 캠퍼스 안이요?"], ["언니", "응, <b>고고역사실, 인류민속실, 전통미술실</b>이 있고 <b>기획전시</b>도 한대."]]}, {"name": "서울특별시교육청융합과학교육원", "lines": [["친구1", "여기 <b>과학 놀이 테마파크</b> 같아!"], ["친구2", "맞아, <b>놀이하듯 체험</b>하면서 <b>과학 원리</b>를 저절로 배울 수 있대."], ["친구1", "서울시교육청에서 운영한다더라."]]}, {"name": "관악산 계곡", "lines": [["아이", "여름에 여기 <b>물</b>이 정말 시원해요!"], ["아빠", "그래, <b>계곡</b>에 발 담그면 더위가 싹 가시지."], ["아이", "여름이면 많은 사람들에게 좋은 휴식처네요."]]}, {"name": "구벨기에영사관", "lines": [["해설사", "이 건물은 <b>대한제국</b> 때 <b>벨기에 영사관</b>으로 쓰였던 건물이에요."], ["관람객", "지금은 어떻게 쓰이나요?"], ["해설사", "지금은 <b>서울시립남서울미술관</b>으로 사용되고 있답니다."]]}, {"name": "신원시장", "lines": [["엄마", "<b>신원동(신림1동)</b>에 있는 <b>전통시장</b>에 장 보러 가자."], ["아이", "떡볶이도 있어요?"], ["엄마", "응, 여기 이름에도 '신원'이 들어가 있지."]]}, {"name": "삼성산성지", "lines": [["해설사", "<b>1839년</b>에 <b>서양인 성직자</b>로는 처음으로 우리나라에 <b>천주교를 전하다 순교한 세 명의 신부</b>가 계셔요."], ["학생", "그 <b>세 신부님의 유해</b>가 여기 모셔져 있군요."], ["해설사", "그래서 '삼성산'의 이름을 따 성지라고 부른답니다."]]}];
+
+// ======== STARS & FIREFLIES ========
+(function(){
+  const starsG = document.getElementById('stars');
+  for(let i=0;i<90;i++){
+    const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    const x=Math.random()*1200, y=Math.random()*450, r=Math.random()*1.5+0.3;
+    c.setAttribute('cx',x); c.setAttribute('cy',y); c.setAttribute('r',r);
+    c.setAttribute('fill','#fff7d8');
+    const a=document.createElementNS('http://www.w3.org/2000/svg','animate');
+    a.setAttribute('attributeName','opacity');
+    a.setAttribute('values','0.2;1;0.2');
+    a.setAttribute('dur',(1.5+Math.random()*3)+'s');
+    a.setAttribute('repeatCount','indefinite');
+    a.setAttribute('begin',(-Math.random()*3)+'s');
+    c.appendChild(a);
+    starsG.appendChild(c);
+  }
+  const ffG = document.getElementById('fireflies');
+  for(let i=0;i<14;i++){
+    const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+    const x=Math.random()*1200, y=400+Math.random()*300;
+    g.setAttribute('transform',`translate(${x},${y})`);
+    const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('r','2.5'); c.setAttribute('fill','#fff3a0'); c.setAttribute('filter','url(#glow)');
+    const a=document.createElementNS('http://www.w3.org/2000/svg','animate');
+    a.setAttribute('attributeName','opacity'); a.setAttribute('values','0.3;1;0.3');
+    a.setAttribute('dur',(1+Math.random()*2)+'s'); a.setAttribute('repeatCount','indefinite');
+    a.setAttribute('begin',(-Math.random()*2)+'s');
+    c.appendChild(a); g.appendChild(c);
+    // wander
+    const at=document.createElementNS('http://www.w3.org/2000/svg','animateTransform');
+    at.setAttribute('attributeName','transform'); at.setAttribute('type','translate');
+    const dx=(Math.random()-0.5)*200, dy=(Math.random()-0.5)*120;
+    at.setAttribute('values',`${x},${y}; ${x+dx},${y+dy}; ${x-dx*0.5},${y+dy*0.5}; ${x},${y}`);
+    at.setAttribute('dur',(10+Math.random()*15)+'s');
+    at.setAttribute('repeatCount','indefinite');
+    g.appendChild(at);
+    ffG.appendChild(g);
+  }
+})();
+
+// ======== AUDIO ========
+let audioCtx=null, muted=false;
+function ac(){ if(!audioCtx){ try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } return audioCtx; }
+function beep(freq, dur=0.15, type='sine', vol=0.12, delay=0){
+  if(muted) return;
+  const c=ac(); if(!c) return;
+  const t=c.currentTime+delay;
+  const o=c.createOscillator(), g=c.createGain();
+  o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol,t+0.01);
+  g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t); o.stop(t+dur);
+}
+function sndClick(){ beep(900,0.05,'triangle',0.06); }
+function sndCorrect(){ beep(660,0.12,'sine',0.15); beep(880,0.12,'sine',0.15,0.1); beep(1320,0.25,'sine',0.15,0.22); }
+function sndWrong(){ beep(220,0.18,'square',0.1); beep(180,0.22,'square',0.1,0.15); }
+function sndReveal(){ beep(300,0.3,'sine',0.1); beep(260,0.35,'sine',0.1,0.25); }
+function sndWin(){ [523,659,784,1046].forEach((f,i)=>beep(f,0.25,'triangle',0.15,i*0.15)); beep(1318,0.6,'sine',0.15,0.6); }
+
+// ======== RIPPLE & CLICK SOUND ========
+document.addEventListener('pointerdown',(e)=>{
+  const r=document.createElement('div'); r.className='ripple';
+  r.style.left=e.clientX+'px'; r.style.top=e.clientY+'px';
+  document.getElementById('ripple-layer').appendChild(r);
+  setTimeout(()=>r.remove(),600);
+  ac(); // unlock audio context
+  sndClick();
+},{passive:true});
+
+// ======== STORAGE (가중치 낮춤) ========
+const LS_KEY='gwanak_escape_seen_v1';
+function getSeen(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)||'{}'); }catch(e){return {};} }
+function setSeen(s){ localStorage.setItem(LS_KEY, JSON.stringify(s)); }
+function markSeen(name){ const s=getSeen(); s[name]=(s[name]||0)+1; setSeen(s); }
+function pickWeighted(n){
+  const seen=getSeen();
+  const pool=PLACES.map(p=>({p, w: 1/(1+0.4*(seen[p.name]||0))}));
+  const picked=[];
+  for(let k=0;k<n && pool.length>0;k++){
+    const total=pool.reduce((s,x)=>s+x.w,0);
+    let r=Math.random()*total;
+    for(let i=0;i<pool.length;i++){
+      r-=pool[i].w;
+      if(r<=0){ picked.push(pool[i].p); pool.splice(i,1); break; }
+    }
+  }
+  return picked;
+}
+
+// ======== APP ========
+const app=document.getElementById('app');
+let state=null;
+
+function normalize(s){ return (s||'').replace(/\s+/g,'').toLowerCase(); }
+
+function renderStart(){
+  const seen=getSeen();
+  const collected=Object.keys(seen).length;
+  app.innerHTML=`
+    <div class="card start-center">
+      <div class="lock">🗝️</div>
+      <h1>관악구 방탈출</h1>
+      <div class="sub">대화를 듣고 장소 이름을 맞혀 보세요!</div>
+      <div style="text-align:left; background:rgba(255,255,255,0.05); border-radius:12px; padding:14px; margin:16px 0; font-size:14px; line-height:1.7;">
+        📜 <b>규칙</b><br>
+        • 32개 장소 중 <b>랜덤 10문제</b> 출제<br>
+        • 한 문제당 <b>입력 기회는 2번</b><br>
+        • <b>10문제 모두</b> 맞혀야 탈출 성공!<br>
+        • 정답은 <b>장소 이름 그대로</b> 입력하기
+      </div>
+      <div class="collected">✨ 지금까지 만나 본 장소: ${collected} / 32 ✨</div>
+      <div class="row" style="margin-top:18px;">
+        <button class="primary" id="startBtn">🚪 탐험 시작</button>
+      </div>
+    </div>`;
+  document.getElementById('startBtn').onclick=startGame;
+}
+
+function startGame(){
+  const qs=pickWeighted(10);
+  state={ qs, idx:0, attempts:0, correctCount:0, wrongList:[] };
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const q=state.qs[state.idx];
+  const pct=((state.idx)/state.qs.length)*100;
+  app.innerHTML=`
+    <div class="card">
+      <div class="meta">
+        <span>문제 ${state.idx+1} / ${state.qs.length}</span>
+      </div>
+      <div class="progress-bar"><div style="width:${pct}%"></div></div>
+      <h1>🔍 이곳은 어디?</h1>
+      <div class="sub">대화를 잘 읽고 장소의 이름을 맞혀 보세요.</div>
+      <div class="dialogue">
+        ${q.lines.map(l=>`<div class="line"><span class="speaker">${l[0]}:</span> ${l[1]}</div>`).join('')}
+      </div>
+      <input type="text" id="ans" placeholder="장소 이름을 그대로 입력하세요" autocomplete="off" autocapitalize="off"/>
+      <div class="row">
+        <button class="primary" id="submitBtn">제출</button>
+      </div>
+      <div class="collected">남은 기회: ${state.attempts===0?'2번':'1번 (마지막!)'}</div>
+    </div>`;
+  const input=document.getElementById('ans');
+  input.focus();
+  input.addEventListener('keydown',e=>{ if(e.key==='Enter') submit(); });
+  document.getElementById('submitBtn').onclick=submit;
+}
+
+function submit(){
+  const input=document.getElementById('ans');
+  const val=input.value.trim();
+  if(!val) return;
+  const q=state.qs[state.idx];
+  if(normalize(val)===normalize(q.name)){
+    // 정답
+    sndCorrect();
+    state.correctCount++;
+    markSeen(q.name);
+    showModal({
+      icon: state.attempts===0?'✨':'🌟',
+      title: state.attempts===0?'정답이에요!':'휴~ 맞혔어요!',
+      msg: `<b style="color:#ffe9a8">${q.name}</b> 맞아요! ${state.attempts===0?'한 번에 정답이라니 대단해요!':'두 번째 기회에 맞혔네요!'}`,
+      answer:null,
+      onOk:next
+    });
+  } else {
+    if(state.attempts===0){
+      // 1차 오답 → 기회 1번 더
+      sndWrong();
+      state.attempts=1;
+      showModal({
+        icon:'💔',
+        title:'아쉬워요!',
+        msg:'한 번 더 기회가 있어요.<br>대화를 다시 천천히 읽어 볼까요?',
+        answer:null,
+        onOk:()=>{ closeModal(); renderQuestion(); }
+      });
+    } else {
+      // 2차 오답 → 정답 공개
+      sndReveal();
+      state.wrongList.push(q.name);
+      markSeen(q.name);
+      showModal({
+        icon:'🔎',
+        title:'정답을 알려드릴게요',
+        msg:'괜찮아요, 다음에는 꼭 맞힐 수 있어요!',
+        answer: q.name,
+        onOk:next
+      });
+    }
+  }
+}
+
+function next(){
+  closeModal();
+  state.idx++;
+  state.attempts=0;
+  if(state.idx>=state.qs.length) renderEnd();
+  else renderQuestion();
+}
+
+function renderEnd(){
+  const total=state.qs.length;
+  const win = state.correctCount===total;
+  const seen=getSeen();
+  const collected=Object.keys(seen).length;
+  if(win) sndWin();
+  app.innerHTML=`
+    <div class="card start-center">
+      <div class="trophy">${win?'🏆':'🔒'}</div>
+      <h1>${win?'탈출 성공!':'탈출 실패...'}</h1>
+      <div class="sub">${win?'10문제 전부 정답! 정말 대단해요! 🎉':'아쉽지만 다시 도전해 볼까요?'}</div>
+      <div class="end-stats">
+        🎯 맞힌 문제: <b>${state.correctCount} / ${total}</b><br>
+        ✨ 지금까지 만나 본 장소: <b>${collected} / 32</b>
+        ${state.wrongList.length? `<br><br>📝 <b>헷갈렸던 장소</b><br>${state.wrongList.map(n=>`• ${n}`).join('<br>')}` : ''}
+      </div>
+      <div class="row">
+        <button class="primary" id="again">🔄 다시 도전</button>
+      </div>
+      <div class="collected" style="margin-top:12px;">${collected<32?'아직 못 만난 장소가 있어요! 다시 도전하면 새로운 장소가 나올 확률이 높아져요.':'🎊 축하해요! 32개 장소를 모두 만나 봤어요!'}</div>
+    </div>`;
+  document.getElementById('again').onclick=startGame;
+}
+
+// ======== MODAL ========
+const modalBg=document.getElementById('modalBg');
+function showModal({icon,title,msg,answer,onOk,showCancel}){
+  document.getElementById('mIcon').textContent=icon;
+  document.getElementById('mTitle').textContent=title;
+  document.getElementById('mMsg').innerHTML=msg;
+  const ab=document.getElementById('mAnswer');
+  if(answer){ ab.style.display='block'; ab.textContent=answer; } else { ab.style.display='none'; }
+  const cancelBtn = document.getElementById('mCancel');
+  if(showCancel){ cancelBtn.style.display='block'; cancelBtn.onclick=closeModal; } else { cancelBtn.style.display='none'; }
+  modalBg.classList.add('show');
+  const ok=document.getElementById('mOk');
+  ok.onclick=()=>{ onOk && onOk(); };
+}
+function closeModal(){ modalBg.classList.remove('show'); }
+
+// ======== TOP BUTTONS ========
+document.getElementById('muteBtn').onclick=(e)=>{
+  e.stopPropagation();
+  muted=!muted;
+  document.getElementById('muteBtn').textContent=muted?'🔇':'🔊';
+};
+document.getElementById('resetBtn').onclick=(e)=>{
+  e.stopPropagation();
+  showModal({
+    icon: '⏳',
+    title: '처음으로 돌아가기',
+    msg: '첫 화면으로 돌아가시겠습니까?<br>진행 중인 게임은 모두 초기화됩니다.',
+    showCancel: true,
+    onOk: ()=>{
+      closeModal();
+      state=null;
+      renderStart();
+    }
+  });
+};
+
+// ======== BOOT ========
+renderStart();
+</script>
+</body>
+</html>
